@@ -1,5 +1,3 @@
-"""Thin Lightning adapters around raw datasets and caller-owned transforms."""
-
 from collections.abc import Callable
 from pathlib import Path
 
@@ -50,6 +48,7 @@ class ClassificationDataModule(L.LightningDataModule):
         self._raw_datasets: dict[str, Dataset] = {}
 
     def setup(self, stage: str | None = None) -> None:
+        """Reuse splits when Lightning reapplies transforms after statistics fitting."""
         if not self._raw_datasets:
             kwargs = {} if self.dataset_class is TinyBENDataset else {"seed": self.seed}
             self._raw_datasets = {

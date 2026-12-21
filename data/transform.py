@@ -1,5 +1,3 @@
-"""Training-set statistics and augmentations for RGB or multispectral images."""
-
 from __future__ import annotations
 
 import json
@@ -87,8 +85,6 @@ class PercentileScale:
 
 @dataclass
 class Brightness:
-    """Multiply every band by the same random factor."""
-
     strength: float = 0.2
     p: float = 0.5
 
@@ -127,7 +123,6 @@ class GrayScale:
 
 
 def _random_resized_crop(image: Tensor) -> Tensor:
-    """Crop and resize back to the input resolution."""
     top, left, height, width = T.RandomResizedCrop.get_params(
         image, scale=(0.7, 1.0), ratio=(0.75, 4 / 3)
     )

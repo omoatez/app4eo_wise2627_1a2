@@ -1,5 +1,3 @@
-"""Inspect RGB composites or visualize saved penultimate representations."""
-
 import argparse
 from pathlib import Path
 from textwrap import fill
@@ -20,11 +18,12 @@ def plot_rgb(dataset, output: Path, count: int = 6, seed: int = 42):
         raise ValueError("At least one image is required.")
     indexes = np.random.default_rng(seed).choice(len(dataset), count, replace=False)
     columns = min(3, count)
+    rows = (count + columns - 1) // columns
     figure, axes = plt.subplots(
-        (count + columns - 1) // columns,
+        rows,
         columns,
         squeeze=False,
-        figsize=(5 * columns, 4 * ((count + columns - 1) // columns)),
+        figsize=(5 * columns, 4 * rows),
     )
     for axis in axes.flat:
         axis.axis("off")

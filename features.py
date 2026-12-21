@@ -1,5 +1,3 @@
-"""Capture the input to the final linear layer on unaugmented training samples."""
-
 from pathlib import Path
 
 import lightning as L

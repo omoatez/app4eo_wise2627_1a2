@@ -11,5 +11,7 @@ untracked-files/
 outputs/
 *.ckpt
 dist/
-tests
-
+tests/*
+!tests/test_evaluate_results.py
+runs
+report

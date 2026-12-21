@@ -1,5 +1,3 @@
-"""Shared Lightning training behavior for single- and multi-label classification."""
-
 from __future__ import annotations
 
 from argparse import Namespace

@@ -22,14 +22,14 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
-analysis = ["umap-learn>=0.5.7,<1"]
+analysis = ["fvcore>=0.1.5", "umap-learn>=0.5.7,<1"]
 
 [project.scripts]
 app4eo = "experiments:main"
 app4eo-analyze = "analysis:main"
 
 [tool.setuptools]
-py-modules = ["base", "models", "experiments", "features", "analysis", "run_gpu"]
+py-modules = ["base", "models", "experiments", "features", "analysis", "run_gpu", "topic_a"]
 
 [tool.setuptools.packages.find]
 include = ["data*"]

@@ -1,5 +1,3 @@
-"""Local datasets. Samples remain raw until a DataModule applies a transform."""
-
 import csv
 from pathlib import Path
 

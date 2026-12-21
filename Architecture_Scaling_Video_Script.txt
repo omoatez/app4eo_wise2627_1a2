@@ -1,0 +1,54 @@
+SLIDE 1
+Target time: 25 seconds
+
+The question in this video is simple: if I make my neural network bigger, do I get a useful improvement? I will explain the main ideas behind architecture scaling and then show how I implemented them in my ResNet model. Finally, I will compare my baseline with one completed scaled experiment on EuroSAT.
+
+
+
+SLIDE 2
+Target time: 30 seconds
+
+Neural Architecture Search means letting an algorithm explore different network designs. We define which layers and settings it may try, and how we judge them. MnasNet considers both accuracy and speed on the target hardware. EfficientNet also starts from a searched baseline architecture. After choosing that starting point, scaling tells us how to make it larger.
+
+
+
+SLIDE 3
+Target time: 40 seconds
+
+EfficientNet uses an efficient building block called MBConv. First, a one-by-one convolution expands the channels. Then a depthwise convolution processes each channel separately. This makes the spatial filtering cheaper than a full convolution. Squeeze-and-excitation, or SE, learns which feature channels should receive more weight. A final one-by-one convolution reduces the channels again. A shortcut can connect the input and output when their shapes match. These blocks explain EfficientNet; my practical experiment keeps the residual blocks of ResNet.
+
+
+
+SLIDE 4
+Target time: 65 seconds
+
+There are three ways to grow a network. Depth means adding more layers or blocks. Width means adding more feature channels. Resolution means using a larger input image. Compound scaling grows all three together. Alpha, beta and gamma control how much each dimension grows. Phi controls the overall level. At phi zero, we have the baseline. At phi one, we apply the first increase. The product on the slide is chosen to be close to two because computation grows roughly linearly with depth and quadratically with width and resolution. This aims for about twice the computation per scaling level. But it is an approximation. My implementation must round blocks, channels and pixels to usable whole numbers. That rounding becomes important in a small network, as we will see next.
+
+
+
+SLIDE 5
+Target time: 100 seconds
+
+Here is how I turned the idea into code. I kept one training pipeline and made the size of my ResNet configurable. In run_gpu.py, I choose the experiment with the JOB variable. First I used baseline. Then I changed it to grid-1. This is the name of one candidate in my small search, not a command that runs the entire grid. In topic_a.py, grid-1 selects alpha 1.25, beta 1.10 and gamma 1.15, with phi equal to one. These values are passed to the model and the image preprocessing. In models.py, alpha controls how many residual blocks I put in each stage. Beta controls the channel counts. In experiments.py, gamma controls the image size used by the transforms. So I do not manually rewrite the network for every experiment. I change the configuration and use the same code to construct the new model. The three lines on the slide show the main idea. We need rounding because a network cannot contain a fraction of a block or a fraction of a pixel.
+
+
+
+SLIDE 6
+Target time: 120 seconds
+
+Let us make these settings concrete. The baseline has one residual block in each of two stages, giving two blocks in total. For grid-1, the depth calculation is 1.25 to the power of one. My code rounds this upward to two blocks per stage, so there are four in total. This is a fairly large jump for such a small network. For width, I multiply the original channel counts by 1.10 and round to multiples of eight. That gives 72, 144 and 280 channels. For resolution, 64 times 1.15 becomes 74 pixels after rounding. My expectation was that a larger model could learn more useful patterns and perhaps improve accuracy a little. I also expected it to need more computation. The theoretical coefficient product is approximately two, but that does not guarantee exactly twice the real computation. Rounding changes the actual architecture. For a fair comparison, the code uses the same training recipe: 30 epochs, batch size 32, AdamW, weight decay 0.01 and seed 42. The learning rate follows a OneCycle schedule with a maximum of 0.001. Early stopping and dropout are disabled. Also, resizing the image does not create new satellite measurements.
+
+
+
+SLIDE 7
+Target time: 110 seconds
+
+Now I can compare two actual completed runs. Job 682 is my baseline. Its test macro accuracy is 98.413 percent. Job 685 is grid-1, with a test macro accuracy of 98.685 percent. Rounded to two decimals, that is 98.41 versus 98.68 percent. Macro accuracy gives each class equal weight. The improvement is about 0.27 percentage points. At the same time, the parameter count rises from roughly 1.2 million to 3.2 million, or about 2.7 times as many learned weights. So the larger model did improve this result, but the gain was small compared with the increase in size. Both logs show that training reached 30 epochs and finished successfully. The current pipeline selects the checkpoint by validation macro accuracy; both logs show a checkpoint from epoch 29 being tested. These are single runs, so I cannot say the gain is reliable across random seeds. I also cannot claim an exact FLOP increase from these logs. The displayed Lightning value of zero is not a real computation measurement, and the separate profiler reports unsupported operations. I would use the saved profiling output for that comparison.
+
+Evidence: job682.log test/accuracy_macro = 0.9841333627700806; job685.log = 0.9868499636650085. Difference = 0.27166008949279785 percentage points. Current source code was inspected; the historical run source snapshot was not available.
+
+SLIDE 8
+Target time: 110 seconds
+
+My next step would be to finish the other grid candidates and choose the best one using validation accuracy, not test accuracy. The code already contains four candidate combinations. Once I have selected a winner, I can set WINNER in run_gpu.py and run compound-2 and compound-3. This increases phi while keeping the selected coefficients. I would then compare this with increasing only depth, only width or only resolution. EfficientNet B0, B1 and B2, with and without pretrained weights, provide another comparison. These jobs are implemented, but these two logs do not show their results. I would also repeat the experiments with several seeds to see whether the small improvement is consistent. Finally, there is an Earth observation limitation: increasing the image from 64 to 74 pixels only interpolates the existing data. It does not improve the physical ground resolution. Architectures found on RGB photographs may also miss useful ways to combine spectral information. My main takeaway is simple: compound scaling gives me a clear way to grow a model. My first scaled run improves accuracy slightly, but it uses many more parameters. More experiments are needed to decide whether that trade-off is worthwhile.
+
